@@ -188,19 +188,43 @@ async def get_agent_and_card(session_id: str, actor_id: str):
         for agent in sub_agents:
             agent_data = {}
 
-            # Access the source URL before resolution
-            if hasattr(agent, "_agent_card_source"):
-                agent_data["agent_card_url"] = agent._agent_card_source
+            try:
+                # Access the source URL before resolution
+                if hasattr(agent, "_agent_card_source"):
+                    agent_data["agent_card_url"] = agent._agent_card_source
+                    print(f"[DEBUG] Agent {agent.name} card URL: {agent._agent_card_source}")
 
-            # Ensure resolution and access full agent card
-            if hasattr(agent, "_ensure_resolved"):
-                await agent._ensure_resolved()
+                # Ensure resolution and access full agent card
+                if hasattr(agent, "_ensure_resolved"):
+                    print(f"[DEBUG] Resolving agent {agent.name}")
+                    await agent._ensure_resolved()
 
-                if hasattr(agent, "_agent_card") and agent._agent_card:
-                    card = agent._agent_card
-                    agent_data["agent_card"] = card.model_dump(exclude_none=True)
+                    if hasattr(agent, "_agent_card") and agent._agent_card:
+                        card = agent._agent_card
+                        print(f"[DEBUG] Agent {agent.name} card type: {type(card)}")
+                        agent_data["agent_card"] = card.model_dump(exclude_none=True)
+                        print(f"[DEBUG] Agent {agent.name} card dumped successfully")
+                    else:
+                        print(f"[DEBUG] Agent {agent.name} has no _agent_card or it's None")
+                else:
+                    print(f"[DEBUG] Agent {agent.name} has no _ensure_resolved method")
 
-            agents_info[agent.name] = agent_data
+                # Only add agent if we have some data
+                if agent_data:
+                    agents_info[agent.name] = agent_data
+                    print(f"[DEBUG] Added agent {agent.name} to agents_info")
+                else:
+                    print(f"[DEBUG] Skipping agent {agent.name} - no data collected")
+                    
+            except Exception as e:
+                print(f"[ERROR] Failed to get card for agent {agent.name}: {e}")
+                import traceback
+                print(f"[ERROR] Traceback: {traceback.format_exc()}")
+                # Add minimal info even if card resolution fails
+                agents_info[agent.name] = {
+                    "error": str(e),
+                    "agent_name": agent.name
+                }
 
         return agents_info
 

@@ -5,7 +5,6 @@ import logging
 import time
 from typing import Dict, Optional
 from bedrock_agentcore.memory import MemoryClient
-from agents import function_tool
 
 logger = logging.getLogger(__name__)
 
@@ -46,7 +45,6 @@ class AgentMemoryTools:
         session_id = self.session_id
         namespaces = self.namespaces
 
-        @function_tool
         def retrieve_monitoring_context(
             query: str, context_type: Optional[str] = None, top_k: int = 3
         ) -> str:
@@ -100,7 +98,6 @@ class AgentMemoryTools:
                 logger.error(f"Failed to retrieve monitoring context: {e}")
                 return f"Error retrieving context: {str(e)}"
 
-        @function_tool
         def save_interaction_to_memory(
             user_message: str, assistant_response: str
         ) -> str:
@@ -132,7 +129,6 @@ class AgentMemoryTools:
                 logger.error(f"Failed to save interaction to memory: {e}")
                 return f"Error saving interaction: {str(e)}"
 
-        @function_tool
         def get_recent_conversation_history(k_turns: int = 5) -> str:
             """Retrieve recent conversation history from memory.
 
@@ -170,7 +166,6 @@ class AgentMemoryTools:
                 logger.error(f"Failed to retrieve conversation history: {e}")
                 return f"Error retrieving history: {str(e)}"
 
-        @function_tool
         def save_custom_memory(
             content: str, memory_type: str = "SemanticMemory"
         ) -> str:
@@ -198,7 +193,6 @@ class AgentMemoryTools:
                 logger.error(f"Failed to save custom content: {e}")
                 return f"Error saving custom content: {str(e)}"
 
-        @function_tool
         def search_memory_by_namespace(
             query: str, namespace_type: str, top_k: int = 5
         ) -> str:

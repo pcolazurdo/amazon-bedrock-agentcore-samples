@@ -687,6 +687,7 @@ def deploy_cognito_stack(config: Dict[str, Any]) -> bool:
             f"ParameterKey=DomainName,ParameterValue={domain_name}",
             "--capabilities",
             "CAPABILITY_IAM",
+            "--disable-rollback",
             "--region",
             region,
         ]
@@ -727,6 +728,7 @@ def deploy_monitoring_agent(config: Dict[str, Any]) -> bool:
             f"ParameterKey=BedrockModelId,ParameterValue={config['aws']['bedrock_model_id']}",
             "--capabilities",
             "CAPABILITY_IAM",
+            "--disable-rollback",
             "--region",
             region,
         ]
@@ -761,16 +763,18 @@ def deploy_web_search_agent(config: Dict[str, Any]) -> bool:
             "--template-body",
             "file://cloudformation/web_search_agent.yaml",
             "--parameters",
-            f"ParameterKey=OpenAIKey,ParameterValue={config['api_keys']['openai']}",
-            f"ParameterKey=OpenAIModelId,ParameterValue={config['api_keys']['openai_model']}",
+            # f"ParameterKey=OpenAIKey,ParameterValue={config['api_keys']['openai']}",
+            # f"ParameterKey=OpenAIModelId,ParameterValue={config['api_keys']['openai_model']}",
             f"ParameterKey=TavilyAPIKey,ParameterValue={config['api_keys']['tavily']}",
             f"ParameterKey=GitHubURL,ParameterValue={config['github']['url']}",
             f"ParameterKey=CognitoStackName,ParameterValue={config['stacks']['cognito']}",
             "--capabilities",
             "CAPABILITY_IAM",
+            "--disable-rollback",
             "--region",
             region,
-        ]
+        ],
+        capture_output=False
     )
 
     if success:
@@ -807,6 +811,7 @@ def deploy_host_agent(config: Dict[str, Any]) -> bool:
             f"ParameterKey=CognitoStackName,ParameterValue={config['stacks']['cognito']}",
             "--capabilities",
             "CAPABILITY_IAM",
+            "--disable-rollback",
             "--region",
             region,
         ]

@@ -1,16 +1,7 @@
 AWSTemplateFormatVersion: '2010-09-09'
-Description: "AgentCore Runtime"
+Description: "AgentCore Runtime for Web Search Agent using AWS Bedrock"
 
 Parameters:
-  OpenAIKey:
-    Type: String
-    Description: OpenAI API Key
-
-  OpenAIModelId:
-    Type: String
-    Description: OpenAI model id
-    Default: 'gpt-4o-2024-08-06'
-  
   TavilyAPIKey:
     Type: String
     Description: Tavily API Key
@@ -101,6 +92,9 @@ Resources:
                 Resource:
                   - 'arn:aws:bedrock:*::foundation-model/*'
                   - !Sub 'arn:aws:bedrock:${AWS::Region}:${AWS::AccountId}:*'
+                Condition:
+                  StringEquals:
+                    'bedrock:modelId': 'anthropic.claude-sonnet-4-20250514-v1:0'
               - Sid: SSMParameterAccess
                 Effect: Allow
                 Action:
@@ -890,10 +884,8 @@ Resources:
           AllowedClients:
             - Fn::ImportValue: !Sub '${CognitoStackName}-WebSearchClientId'
       EnvironmentVariables:
-        MODEL_ID: !Ref OpenAIModelId
         MCP_REGION: !Sub '${AWS::Region}'
         TAVILY_API_KEY: !Ref TavilyAPIKey
-        OPENAI_API_KEY: !Ref OpenAIKey
         MEMORY_ID: !GetAtt AgentMemory.MemoryId
       Tags:
         Name: !Sub '${AWS::StackName}-Agent-Runtime'

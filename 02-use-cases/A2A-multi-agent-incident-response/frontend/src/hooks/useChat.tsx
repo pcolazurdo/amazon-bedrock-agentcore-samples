@@ -84,6 +84,38 @@ export function ChatProvider({ children }: ChatProviderProps) {
             continue
           }
 
+          // Handle error events from backend
+          if ('error' in event || 'error_type' in event) {
+            const errorEvent = event as any; // Type assertion for error properties
+            console.error('[USECHAT] Backend error event received:', {
+              error: errorEvent.error,
+              error_type: errorEvent.error_type,
+              message: errorEvent.message,
+              traceback: errorEvent.traceback,
+              stack_trace: errorEvent.stack_trace,
+              full_event: event
+            });
+            
+            // Display error to user
+            const errorMessage = errorEvent.message || errorEvent.error || 'Unknown error occurred';
+            const errorType = errorEvent.error_type || 'Unknown';
+            setChatState((prev) => ({
+              ...prev,
+              messages: [
+                ...prev.messages,
+                {
+                  role: 'assistant',
+                  content: `⚠️ Error: ${errorMessage}\n\nError Type: ${errorType}\n\nPlease check the console for more details.`,
+                  timestamp: Date.now(),
+                },
+              ],
+              isStreaming: false,
+            }));
+            
+            // Stop processing this stream
+            return;
+          }
+
           // Handle first chunk as agent cards info
           if (isFirstChunk) {
             isFirstChunk = false;

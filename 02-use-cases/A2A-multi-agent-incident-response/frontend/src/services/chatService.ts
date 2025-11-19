@@ -59,6 +59,7 @@ export async function* invokeAgentStream(
       buffer = lines.pop() || ''
 
       for (const line of lines) {
+        console.log("[PABCOL] line", line)
         const trimmedLine = line.trim()
 
         if (trimmedLine === '') {
@@ -73,6 +74,17 @@ export async function* invokeAgentStream(
           try {
             const event = JSON.parse(dataContent) as StreamingEvent
             console.log('[CHAT_SERVICE] Parsed SSE event:', event)
+            
+            // Check if this is an error event from the backend
+            if ('error' in event || 'error_type' in event) {
+              console.error('[CHAT_SERVICE] Backend error detected:', {
+                error: 'error' in event ? event.error : undefined,
+                error_type: 'error_type' in event ? event.error_type : undefined,
+                message: 'message' in event ? event.message : undefined,
+                full_event: event
+              })
+            }
+            
             yield event
           } catch (parseError) {
             // Not JSON, treat as plain text (backward compatibility)
@@ -88,10 +100,21 @@ export async function* invokeAgentStream(
         try {
           const event = JSON.parse(trimmedLine) as StreamingEvent
           console.log('[CHAT_SERVICE] Parsed JSON event:', event)
+          
+          // Check if this is an error event from the backend
+          if ('error' in event || 'error_type' in event) {
+            console.error('[CHAT_SERVICE] Backend error detected:', {
+              error: 'error' in event ? event.error : undefined,
+              error_type: 'error_type' in event ? event.error_type : undefined,
+              message: 'message' in event ? event.message : undefined,
+              full_event: event
+            })
+          }
+          
           yield event
         } catch (parseError) {
           // If not valid JSON, skip
-          console.warn('[CHAT_SERVICE] Failed to parse streaming event:', trimmedLine)
+          console.warn('[CHAT_SERVICE] Failed to parse streaming event:', trimmedLine, 'Parse error:', parseError)
         }
       }
     }
@@ -106,6 +129,13 @@ export async function* invokeAgentStream(
       }
     }
   } catch (error) {
+    console.error('[CHAT_SERVICE] Error in invokeAgentStream:', {
+      error,
+      errorMessage: error instanceof Error ? error.message : String(error),
+      errorStack: error instanceof Error ? error.stack : undefined,
+      agentArn,
+      sessionId
+    })
     throw error
   }
 }

@@ -1,4 +1,3 @@
-from agents import function_tool
 import os
 import logging
 from pathlib import Path
@@ -24,10 +23,17 @@ if not TAVILY_API_KEY:
 client = MemoryClient(region_name=MCP_REGION)
 
 
-@function_tool
 async def web_search_impl(query: str, top_k: int = 5, recency_days: int | None = None):
     """
     Uses Tavily's search API to return top web results with snippets.
+
+    Args:
+        query: The search query string
+        top_k: Number of results to return (default: 5, max: 10)
+        recency_days: Optional filter for result recency in days
+
+    Returns:
+        Dictionary containing search results, provider name, and query
     """
     if not TAVILY_API_KEY:
         raise RuntimeError("Missing TAVILY_API_KEY env var")
@@ -64,9 +70,12 @@ async def web_search_impl(query: str, top_k: int = 5, recency_days: int | None =
     return {"results": results, "provider": "tavily", "query": query}
 
 
-@function_tool
 def list_local_tools() -> list:
-    """List available local tools"""
+    """List available local tools
+    
+    Returns:
+        List of dictionaries describing available tools
+    """
     return [
         {
             "name": "web_search_impl",

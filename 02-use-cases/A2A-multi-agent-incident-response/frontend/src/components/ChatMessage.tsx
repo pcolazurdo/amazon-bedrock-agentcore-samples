@@ -21,6 +21,9 @@ export const ChatMessage = memo(function ChatMessage({
   message,
   isStreaming = false,
 }: ChatMessageProps) {
+  // Debug: Log raw message
+  console.log('ChatMessage raw message:', message)
+  
   const isUser = message.role === 'user'
   const contentWithLinks = makeUrlsClickable(message.content)
   const [showMetadata, setShowMetadata] = useState(false)
@@ -61,6 +64,12 @@ export const ChatMessage = memo(function ChatMessage({
                 if (block.type === 'text') {
                   const textWithLinks = makeUrlsClickable(block.content);
                   const isLastBlock = index === message.contentBlocks!.length - 1;
+                  
+                  // Skip empty text blocks
+                  if (!block.content || block.content.trim() === '') {
+                    return null;
+                  }
+                  
                   return (
                     <div
                       key={`text-${index}`}
@@ -108,15 +117,29 @@ export const ChatMessage = memo(function ChatMessage({
           )}
 
           {/* Fallback for user messages or old format */}
-          {(isUser || (!message.contentBlocks || message.contentBlocks.length === 0)) && (
+          {/* Show fallback if: user message, no contentBlocks, or contentBlocks exist but have no visible content */}
+          {(isUser || 
+            (!message.contentBlocks || message.contentBlocks.length === 0) ||
+            (!isUser && message.contentBlocks && 
+             message.contentBlocks.every(b => 
+               (b.type === 'text' && (!b.content || b.content.trim() === '')) || 
+               b.type === 'tool'
+             ))
+          ) && (
             <>
-              <div
-                className={cn(
-                  "whitespace-pre-wrap break-words text-sm leading-relaxed",
-                  isStreaming && "relative"
-                )}
-                dangerouslySetInnerHTML={{ __html: contentWithLinks }}
-              />
+              {message.content ? (
+                <div
+                  className={cn(
+                    "whitespace-pre-wrap break-words text-sm leading-relaxed",
+                    isStreaming && "relative"
+                  )}
+                  dangerouslySetInnerHTML={{ __html: contentWithLinks }}
+                />
+              ) : !isUser ? (
+                <div className="text-sm text-gray-400 italic">
+                  No response content received
+                </div>
+              ) : null}
 
               {isStreaming && (
                 <span className="inline-block ml-1 text-[#4fc3f7] animate-cursor-blink">▋</span>

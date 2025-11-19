@@ -29,6 +29,8 @@ async def call_agent(payload: dict, context):
 
     session_id = context.session_id
     logger.info(f"Received request with session_id: {session_id}")
+    logger.info(f"Payload: {payload}")
+    logger.info(f"Context attributes: {dir(context)}")
 
     # actor_id = request_headers["x-amzn-bedrock-agentCore-runtime-custom-actor"]
 
@@ -55,39 +57,86 @@ async def call_agent(payload: dict, context):
             logger.info(
                 f"Successfully initialized root agent. Agent cards: {list(agents_cards.keys())}"
             )
+            logger.info(f"Agent cards structure: {agents_cards}")
         except Exception as e:
             logger.error(f"Failed to initialize root agent: {e}", exc_info=True)
+            import traceback
+            logger.error(f"Initialization traceback: {traceback.format_exc()}")
             raise
 
-        yield agents_cards
+        logger.info(f"About to yield agents_cards")
+        try:
+            yield agents_cards
+            logger.info(f"Successfully yielded agents_cards")
+        except Exception as yield_error:
+            logger.error(f"Error yielding agents_cards: {yield_error}", exc_info=True)
+            raise
 
     query = payload.get("prompt")
     logger.info(f"Processing query: {query}")
+    logger.info(f"Payload keys: {list(payload.keys())}")
 
     if not query:
+        logger.error(f"Missing 'prompt' in payload. Payload: {payload}")
         raise KeyError("'prompt' field is required in payload")
 
+    logger.info(f"Getting session for app_name={APP_NAME}, user_id={actor_id}, session_id={session_id}")
     in_memory_session = session_service.get_session_sync(
         app_name=APP_NAME, user_id=actor_id, session_id=session_id
     )
 
     if not in_memory_session:
         # Session doesn't exist, create it
+        logger.info(f"Session not found, creating new session")
         _ = session_service.create_session_sync(
             app_name=APP_NAME, user_id=actor_id, session_id=session_id
         )
+        logger.info(f"Session created successfully")
+    else:
+        logger.info(f"Using existing session")
 
+    logger.info(f"Creating runner for agent")
     runner = Runner(
         agent=root_agent, app_name=APP_NAME, session_service=session_service
     )
 
     content = types.Content(role="user", parts=[types.Part(text=query)])
+    logger.info(f"Starting agent execution with query: {query}")
 
     # Use async run to properly maintain event loop across invocations
-    async for event in runner.run_async(
-        user_id=actor_id, session_id=session_id, new_message=content
-    ):
-        yield event
+    try:
+        event_count = 0
+        async for event in runner.run_async(
+            user_id=actor_id, session_id=session_id, new_message=content
+        ):
+            event_count += 1
+            logger.debug(f"Event {event_count}: {type(event).__name__}")
+            
+            # Log the event structure to help debug serialization issues
+            try:
+                logger.debug(f"Event {event_count} content: {event}")
+                # Check if event is serializable
+                import json
+                json.dumps(event, default=str)
+                logger.debug(f"Event {event_count} is JSON serializable")
+            except Exception as serialize_error:
+                logger.error(f"Event {event_count} serialization check failed: {serialize_error}")
+                logger.error(f"Event type: {type(event)}, Event dir: {dir(event)}")
+                logger.error(f"Event repr: {repr(event)}")
+            
+            yield event
+        logger.info(f"Agent execution completed successfully. Total events: {event_count}")
+    except Exception as e:
+        logger.error(f"Error during agent execution: {e}", exc_info=True)
+        import traceback
+        logger.error(f"Traceback: {traceback.format_exc()}")
+        # Yield error event in a format the frontend can understand
+        yield {
+            "error": str(e),
+            "error_type": type(e).__name__,
+            "message": "An error occurred during agent execution",
+            "traceback": traceback.format_exc(),
+        }
 
 
 if __name__ == "__main__":

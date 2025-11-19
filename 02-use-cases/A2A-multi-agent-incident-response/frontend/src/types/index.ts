@@ -147,6 +147,15 @@ export interface ResultEvent {
   result: AgentResult;
 }
 
+// Error event type
+export interface ErrorEvent {
+  error: string;
+  error_type?: string;
+  message?: string;
+  traceback?: string;
+  stack_trace?: string;
+}
+
 // Add message event type
 export interface MessageEvent {
   message: {
@@ -179,7 +188,8 @@ export type StreamingEvent =
   | CurrentToolUseEvent
   | ToolStreamEvent
   | DataEvent
-  | ResultEvent;
+  | ResultEvent
+  | ErrorEvent;
 
 // Content block types for ordered display
 export type ContentBlock =
