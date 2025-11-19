@@ -20,7 +20,7 @@ logger = logging.getLogger(__name__)
 
 class WebSearchAgentExecutor(AgentExecutor):
     """
-    Agent executor that wraps the OpenAI-based web search agent
+    Agent executor that wraps the Bedrock-based web search agent
     for A2A server compatibility
     """
 

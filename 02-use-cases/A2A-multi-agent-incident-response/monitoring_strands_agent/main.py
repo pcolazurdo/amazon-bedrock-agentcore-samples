@@ -142,6 +142,7 @@ async def capture_session_id(request: Request, call_next):
     
     # Creating unique actor_id
     actor_id = f'monitoring-actor-{int(time.time())}'
+    print("PABCOL - ", actor_id)
     
     if not actor_id:
         logger.error("Actor ID is not set in request headers")

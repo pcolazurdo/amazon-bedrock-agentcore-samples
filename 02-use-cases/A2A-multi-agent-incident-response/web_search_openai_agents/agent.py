@@ -629,43 +629,39 @@ async def _call_agent_stream(agent_config: Dict[str, Any], prompt: str, conversa
         yield {"error": str(e)}
 
 
-async def _call_agent(agent, prompt: str):
+async def _call_agent(agent_config: Dict[str, Any], prompt: str):
     """
-    Call agent using the proper OpenAI Agents SDK Runner (non-streaming).
-    For backward compatibility.
+    Call agent using Bedrock (non-streaming).
+    For backward compatibility - collects all streaming events and returns final result.
     """
     try:
         logger.info(f"📝 Calling agent with prompt: {prompt[:100]}...")
-        logger.info(f"🤖 Agent type: {type(agent)}")
-        logger.info(
-            f"🤖 Agent name: {agent.name if hasattr(agent, 'name') else 'unknown'}"
-        )
-
-        # Use the proper OpenAI Agents SDK Runner
-        runner = Runner()
-        logger.info("🏃 Created Runner instance")
-
-        result = await runner.run(agent, prompt)
+        
+        accumulated_text = ""
+        
+        # Collect all streaming events
+        async for stream_event in _call_agent_stream(agent_config, prompt):
+            if "error" in stream_event:
+                error_msg = stream_event["error"]
+                logger.error(f"Error in stream: {error_msg}")
+                return {"output": f"Error: {error_msg}"}
+            
+            event_type = stream_event.get("type")
+            
+            if event_type == "content_block_delta":
+                delta = stream_event.get("delta", {})
+                text_chunk = delta.get("text", "")
+                if text_chunk:
+                    accumulated_text += text_chunk
+            
+            elif event_type == "final_response":
+                final_text = stream_event.get("text", "")
+                if final_text:
+                    accumulated_text = final_text
+        
         logger.info("✅ Agent execution completed")
-        logger.info(f"📤 Result type: {type(result)}")
-        logger.debug(f"📤 Result attributes: {dir(result)}")
-
-        # Try to get the output in different ways
-        output = None
-        if hasattr(result, "final_output"):
-            output = result.final_output
-            logger.info(f"📤 Got final_output: {output[:200] if output else 'None'}...")
-        elif hasattr(result, "output"):
-            output = result.output
-            logger.info(f"📤 Got output: {output[:200] if output else 'None'}...")
-        elif hasattr(result, "text"):
-            output = result.text
-            logger.info(f"📤 Got text: {output[:200] if output else 'None'}...")
-        else:
-            output = str(result)
-            logger.info(f"📤 Converted result to string: {output[:200]}...")
-
-        return {"output": output}
+        return {"output": accumulated_text}
+        
     except Exception as e:
         logger.error(f"❌ Error running agent: {str(e)}", exc_info=True)
         return {"output": f"Error running agent: {str(e)}"}

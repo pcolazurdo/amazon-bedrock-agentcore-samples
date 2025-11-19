@@ -1,4 +1,4 @@
-# Memory Tools for OpenAI Agents
+# Memory Tools for Bedrock Agents
 # Based on the MonitoringMemoryHooks functionality
 
 import logging
@@ -10,7 +10,7 @@ logger = logging.getLogger(__name__)
 
 
 class AgentMemoryTools:
-    """Memory tools for OpenAI agents based on MonitoringMemoryHooks functionality"""
+    """Memory tools for Bedrock agents based on MonitoringMemoryHooks functionality"""
 
     def __init__(
         self, memory_id: str, client: MemoryClient, actor_id: str, session_id: str
