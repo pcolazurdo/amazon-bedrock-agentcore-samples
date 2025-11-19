@@ -16,6 +16,7 @@ import boto3
 import logging
 import os
 import uvicorn
+import time
 
 logger = logging.getLogger(__name__)
 logging.basicConfig(
@@ -138,11 +139,15 @@ async def capture_session_id(request: Request, call_next):
 
     # Initialize agent components if we have a session ID and haven't initialized yet
     current_session_id = MonitoringAgentContext.get_session_id()
-    # actor_id = request_headers["x-amzn-bedrock-agentCore-runtime-custom-actor"]
-
-    # if not actor_id:
-    #     raise Exception("Actor id is not is not set")
-    actor_id = "Actor1"  # TODO: Extract actor_id from headers or context
+    
+    # Creating unique actor_id
+    actor_id = f'monitoring-actor-{int(time.time())}'
+    
+    if not actor_id:
+        logger.error("Actor ID is not set in request headers")
+        raise Exception("Actor ID is not set")
+    
+    logger.info(f"Actor ID: {actor_id}")
     if session_id and not current_session_id:
         async with initialization_lock:
             # Double-check after acquiring lock
