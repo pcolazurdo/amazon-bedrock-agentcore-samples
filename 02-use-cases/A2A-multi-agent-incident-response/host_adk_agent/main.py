@@ -110,21 +110,41 @@ async def call_agent(payload: dict, context):
             user_id=actor_id, session_id=session_id, new_message=content
         ):
             event_count += 1
-            logger.debug(f"Event {event_count}: {type(event).__name__}")
+            logger.info(f"Event {event_count}: {type(event).__name__}")
             
-            # Log the event structure to help debug serialization issues
+            # Convert Google ADK event to serializable format
             try:
-                logger.debug(f"Event {event_count} content: {event}")
-                # Check if event is serializable
+                # Check if this is a GenerateContentResponse from Google ADK
+                if hasattr(event, 'model_dump'):
+                    # Pydantic model - use model_dump
+                    serializable_event = event.model_dump(exclude_none=True)
+                    logger.info(f"Event {event_count} serialized via model_dump")
+                elif hasattr(event, '__dict__'):
+                    # Regular object with __dict__
+                    serializable_event = {
+                        k: v for k, v in event.__dict__.items() 
+                        if not k.startswith('_')
+                    }
+                    logger.info(f"Event {event_count} serialized via __dict__")
+                else:
+                    # Fallback - try to convert to dict or use as-is
+                    serializable_event = dict(event) if hasattr(event, '__iter__') else event
+                    logger.info(f"Event {event_count} serialized via fallback")
+                
+                # Verify it's JSON serializable
                 import json
-                json.dumps(event, default=str)
-                logger.debug(f"Event {event_count} is JSON serializable")
+                json.dumps(serializable_event, default=str)
+                logger.info(f"Event {event_count} verified JSON serializable")
+                
+                yield serializable_event
             except Exception as serialize_error:
-                logger.error(f"Event {event_count} serialization check failed: {serialize_error}")
-                logger.error(f"Event type: {type(event)}, Event dir: {dir(event)}")
-                logger.error(f"Event repr: {repr(event)}")
-            
-            yield event
+                logger.error(f"Event {event_count} serialization failed: {serialize_error}")
+                logger.error(f"Event type: {type(event)}, Event: {event}")
+                # Yield a simplified version
+                yield {
+                    "content": {"parts": [{"text": str(event)}]},
+                    "role": "model"
+                }
         logger.info(f"Agent execution completed successfully. Total events: {event_count}")
     except Exception as e:
         logger.error(f"Error during agent execution: {e}", exc_info=True)
